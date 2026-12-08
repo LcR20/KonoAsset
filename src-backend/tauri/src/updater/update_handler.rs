@@ -1,8 +1,8 @@
 use changelog::ChangelogVersion;
 use model::preference::UpdateChannel;
 use serde::Serialize;
-use tauri::{AppHandle, Url};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri::AppHandle;
+use tauri_plugin_updater::Update;
 use tauri_specta::Event;
 
 pub struct UpdateHandler {
@@ -51,44 +51,9 @@ impl UpdateHandler {
         &mut self,
         channel: &UpdateChannel,
     ) -> tauri_plugin_updater::Result<bool> {
-        let url = format!(
-            "https://releases.konoasset.dev/manifests/{}.json",
-            channel.as_str()
-        );
-
-        log::info!("checking for update from {}", url);
-
-        let result = self
-            .app_handle
-            .updater_builder()
-            .endpoints(vec![Url::parse(&url).unwrap()])?
-            .build()?
-            .check()
-            .await?;
-
-        if result.is_none() {
-            self.update_available = false;
-            self.update_version = None;
-
-            self.initialized = true;
-            return Ok(false);
-        }
-
-        let update = result.unwrap();
-
-        if let Some(legacy_update_handler) = &self.update_handler {
-            // If signature is different, we need to download the update again
-            if legacy_update_handler.signature != update.signature {
-                self.downloaded_update_data = None;
-                self.changelog = None;
-            }
-        }
-
-        self.update_handler = Some(update.clone());
-        self.update_available = true;
-        self.update_version = Some(update.version);
+        let _ = channel;
         self.initialized = true;
-        return Ok(true);
+        Ok(false)
     }
 
     pub async fn download_update(&mut self) -> tauri_plugin_updater::Result<()> {

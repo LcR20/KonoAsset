@@ -1,5 +1,5 @@
 import { convertToBoothURL, extractBoothItemId } from '@/lib/utils'
-import { useState, ChangeEvent } from 'react'
+import { useRef, useLayoutEffect, useState, ChangeEvent } from 'react'
 import { AssetFormType } from '@/lib/form'
 import { useToast } from '@/hooks/use-toast'
 import { getAndSetAssetInfoFromBoothToForm } from '../../logic'
@@ -31,6 +31,14 @@ export const useBoothInputTabForEditDialog = ({
   const [boothItemId, setBoothItemId] = useState(formBoothItemId)
   const [fetching, setFetching] = useState(false)
 
+  const generation = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      generation.current++
+    },
+    [],
+  )
+
   const { t } = useLocalization()
   const { toast } = useToast()
 
@@ -40,14 +48,18 @@ export const useBoothInputTabForEditDialog = ({
     }
 
     try {
+      const request = ++generation.current
+      const isCurrent = () => request === generation.current
       setFetching(true)
 
       const result = await getAndSetAssetInfoFromBoothToForm({
         boothItemId: boothItemId,
         form: form,
         setImageUrls,
+        isCurrent,
       })
 
+      if (!isCurrent()) return
       if (result.status === 'ok') {
         goToNextTab()
       } else {
@@ -62,6 +74,7 @@ export const useBoothInputTabForEditDialog = ({
   }
 
   const onUrlInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    generation.current++
     const url = e.target.value
     setBoothUrlInput(url)
 

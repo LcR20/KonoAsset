@@ -2,6 +2,7 @@ import { AssetSummary, commands } from '@/lib/bindings'
 import { AssetFormType } from '@/lib/form'
 
 type Props = {
+  isCurrent?: () => boolean
   boothItemId: number
   form: AssetFormType
   setImageUrls: (imageUrls: string[]) => void
@@ -22,11 +23,13 @@ export const getAndSetAssetInfoFromBoothToForm = async ({
   boothItemId,
   form,
   setImageUrls,
+  isCurrent = () => true,
 }: Props): Promise<
   { status: 'ok'; data: ReturnProps } | { status: 'error'; error: string }
 > => {
   const result = await commands.getAssetInfoFromBooth(boothItemId)
 
+  if (!isCurrent()) return { status: 'error', error: 'cancelled' }
   if (result.status === 'error') {
     return result
   }
@@ -39,12 +42,21 @@ export const getAndSetAssetInfoFromBoothToForm = async ({
   form.setValue('boothItemId', boothItemId)
   form.setValue('assetType', data.estimatedAssetType ?? 'OtherAsset')
 
+  if (
+    data.suggestedSupportedAvatars.length > 0 &&
+    form.getValues('supportedAvatars').length === 0 &&
+    !form.getFieldState('supportedAvatars').isTouched
+  ) {
+    form.setValue('supportedAvatars', data.suggestedSupportedAvatars)
+  }
+
   setImageUrls(data.imageUrls)
   if (data.imageUrls.length > 0) {
     const imageResolveResult = await commands.resolvePximgFilename(
       data.imageUrls[0],
     )
 
+    if (!isCurrent()) return { status: 'error', error: 'cancelled' }
     if (imageResolveResult.status === 'ok') {
       form.setValue('imageFilename', imageResolveResult.data)
     }

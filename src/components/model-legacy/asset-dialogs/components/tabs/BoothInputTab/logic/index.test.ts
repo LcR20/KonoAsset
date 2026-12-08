@@ -20,6 +20,7 @@ const mockBoothAssetInfo: BoothAssetInfo = {
   name: 'name',
   creator: 'creator',
   estimatedAssetType: 'Avatar',
+  suggestedSupportedAvatars: [],
   imageUrls: [
     'https://null-route.konoasset.dev/image1.jpg',
     'https://null-route.konoasset.dev/image2.jpg',
@@ -153,5 +154,55 @@ describe('BoothInputTab Logic', () => {
     expect(mockForm.setValue.mock.calls[4]).toEqual(['assetType', 'OtherAsset'])
 
     expect(result.status).toBe('ok')
+  })
+})
+
+describe('supported avatar autofill', () => {
+  it.each([
+    { current: [], touched: false, fill: true },
+    { current: ['Custom'], touched: false, fill: false },
+    { current: [], touched: true, fill: false },
+  ])(
+    'respects the current field and its edit history ($fill)',
+    async ({ current, touched, fill }) => {
+      vi.mocked(commands.getAssetInfoFromBooth).mockResolvedValueOnce({
+        status: 'ok',
+        data: {
+          ...mockBoothAssetInfo,
+          suggestedSupportedAvatars: ['mao', 'Mao'],
+        },
+      })
+      const form = {
+        setValue: vi.fn(),
+        getValues: () => current,
+        getFieldState: () => ({ isTouched: touched }),
+      }
+      await getAndSetAssetInfoFromBoothToForm({
+        boothItemId: 123,
+        setImageUrls: vi.fn(),
+        // @ts-expect-error Only the relevant form API is needed here.
+        form,
+      })
+      expect(
+        form.setValue.mock.calls.filter(
+          ([field]) => field === 'supportedAvatars',
+        ),
+      ).toEqual(fill ? [['supportedAvatars', ['mao', 'Mao']]] : [])
+    },
+  )
+
+  it('discards a response after its request was invalidated', async () => {
+    const setValue = vi.fn()
+    let current = true
+    const pending = getAndSetAssetInfoFromBoothToForm({
+      boothItemId: 123,
+      setImageUrls: vi.fn(),
+      isCurrent: () => current,
+      // @ts-expect-error Only the relevant form API is needed here.
+      form: { setValue },
+    })
+    current = false
+    await pending
+    expect(setValue).not.toHaveBeenCalled()
   })
 })

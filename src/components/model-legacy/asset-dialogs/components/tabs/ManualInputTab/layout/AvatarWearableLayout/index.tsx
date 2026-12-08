@@ -102,9 +102,9 @@ export const AvatarWearableLayout = ({ form }: Props) => {
                 {t('addasset:empty-indicator')}
               </p>
             }
-            value={form.getValues('supportedAvatars')}
+            value={form.watch('supportedAvatars')}
             onChange={(value) => {
-              form.setValue('supportedAvatars', value)
+              form.setValue('supportedAvatars', value, { shouldTouch: true })
             }}
           />
           <p className="text-muted-foreground text-sm">

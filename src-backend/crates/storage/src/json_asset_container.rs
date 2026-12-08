@@ -81,7 +81,8 @@ impl<T: AssetTrait + HashSetVersionedLoader<T> + Clone + Serialize + Deserialize
         Ok(())
     }
 
-    pub async fn add_asset_and_save(&self, asset: T) -> Result<(), String> {
+    pub async fn add_asset_and_save(&self, mut asset: T) -> Result<(), String> {
+        asset.normalize_for_write();
         {
             let mut assets = self.assets.lock().await;
             assets.insert(asset.clone());
@@ -95,6 +96,7 @@ impl<T: AssetTrait + HashSetVersionedLoader<T> + Clone + Serialize + Deserialize
         mut asset: T,
         use_trash_bin: bool,
     ) -> Result<(), String> {
+        asset.normalize_for_write();
         {
             let mut assets = self.assets.lock().await;
             let old_asset = assets
@@ -227,6 +229,7 @@ impl<T: AssetTrait + HashSetVersionedLoader<T> + Clone + Serialize + Deserialize
             let other_assets = other.assets.lock().await.clone();
 
             for mut asset in other_assets {
+                asset.normalize_for_write();
                 if let Some(new_id) = reassign_map.get(&asset.get_id()) {
                     asset.set_id(new_id.clone());
                 }

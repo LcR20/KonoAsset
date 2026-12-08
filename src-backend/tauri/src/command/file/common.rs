@@ -63,6 +63,9 @@ pub async fn migrate_data_dir(
     new_path: PathBuf,
     migrate_data: bool,
 ) -> Result<Uuid, String> {
+    if new_path != preference.lock().await.get_data_dir().as_path() {
+        return Err("The beta uses a separate test-profile/assets directory.".into());
+    }
     log::info!(
         "Data directory migration triggered (dest: {})",
         new_path.display()

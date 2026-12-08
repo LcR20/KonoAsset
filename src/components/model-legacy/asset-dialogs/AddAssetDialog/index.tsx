@@ -67,13 +67,15 @@ export const AddAssetDialog = ({ dialogOpen, setDialogOpen }: Props) => {
           <AssetPathSelectorTab setTab={setTab} tabIndex={1} totalTabs={5} />
         </TabsContent>
         <TabsContent value="booth-input">
-          <BoothInputTabForAddDialog
-            form={form}
-            setTab={setTab}
-            setImageUrls={setImageUrls}
-            tabIndex={2}
-            totalTabs={5}
-          />
+          {dialogOpen && (
+            <BoothInputTabForAddDialog
+              form={form}
+              setTab={setTab}
+              setImageUrls={setImageUrls}
+              tabIndex={2}
+              totalTabs={5}
+            />
+          )}
         </TabsContent>
         <TabsContent value="duplicate-warning">
           <DuplicateWarningTab

@@ -1,5 +1,7 @@
 mod asset_trait;
 mod base;
+mod avatar_label;
+pub use avatar_label::avatar_label;
 mod summary;
 mod ui;
 

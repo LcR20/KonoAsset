@@ -501,9 +501,12 @@ name = "booth"
 version = "0.0.0"
 dependencies = [
  "chrono",
+ "dom_query",
  "file",
+ "icu_normalizer",
  "log",
  "model",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

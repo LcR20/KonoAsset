@@ -17,8 +17,6 @@ use statistics::{AssetVolumeEstimatedEvent, AssetVolumeStatisticsCache};
 use storage::{asset_storage::AssetStorage, delete::delete_temporary_images};
 use task::{TaskContainer, TaskStatusChanged};
 use tauri::{AppHandle, Manager, async_runtime::Mutex};
-#[cfg(all(any(windows, target_os = "linux"), not(feature = "e2e")))]
-use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_window_state::{StateFlags, WindowExt};
 use tauri_specta::{Event, collect_events};
 use updater::update_handler::{UpdateHandler, UpdateProgress};
@@ -87,6 +85,14 @@ pub fn run() {
         .with_state_flags(window_state_flags)
         .skip_initial_state("main");
 
+    #[cfg(not(feature = "e2e"))]
+    let window_state = window_state.with_filename(
+        app_paths::beta_profile()
+            .expect("Executable path")
+            .join("window-state.json")
+            .to_string_lossy()
+            .into_owned(),
+    );
     #[cfg(feature = "e2e")]
     let window_state = window_state.with_filename(
         e2e::root()
@@ -95,7 +101,11 @@ pub fn run() {
             .into_owned(),
     );
 
-    let context = tauri::generate_context!();
+    let mut context = tauri::generate_context!();
+    #[cfg(not(feature = "e2e"))]
+    {
+        context.config_mut().app.windows[0].create = false;
+    }
     #[cfg(feature = "e2e")]
     let context = e2e::configure_context(context);
 
@@ -117,6 +127,10 @@ pub fn run() {
         .setup(move |app| {
             logging::initialize_logger(app_paths::log_dir(app.handle()).unwrap());
             builder.mount_events(app);
+            #[cfg(not(feature = "e2e"))]
+            tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+                .data_directory(app_paths::beta_profile()?.join("webview"))
+                .build()?;
 
             #[cfg(feature = "e2e")]
             e2e::create_window(app)?;
@@ -124,7 +138,7 @@ pub fn run() {
             show_main_window(app.handle(), window_state_flags)
                 .inspect_err(|e| log::error!("{}", e))?;
 
-            set_window_title(app.handle(), format!("KonoAsset v{}", VERSION));
+            set_window_title(app.handle(), format!("KonoAsset Avatar Beta v{}", VERSION));
 
             app.manage(app.handle().clone());
 
@@ -136,13 +150,6 @@ pub fn run() {
                     }
                 },
             ))));
-
-            #[cfg(all(any(windows, target_os = "linux"), not(feature = "e2e")))]
-            {
-                if let Err(e) = app.deep_link().register_all() {
-                    log::error!("Failed to register deep links: {}", e);
-                }
-            }
 
             let args = std::env::args().collect::<Vec<_>>();
             let deep_links = parse_args_to_deep_links(&args);
@@ -269,19 +276,13 @@ fn load_preference_store(
     #[cfg(feature = "e2e")]
     let default_data_dir_path = e2e::root().join("assets");
     #[cfg(not(feature = "e2e"))]
-    let default_data_dir_path = match _app.path().document_dir() {
-        Ok(dir) => dir.join("KonoAsset"),
-        Err(e) => {
-            log::error!(
-                "Failed to get document directory. Falling back to app local data directory: {}",
-                e
-            );
+    let default_data_dir_path = app_local_data_dir.with_file_name("assets");
 
-            app_local_data_dir.join("KonoAsset")
-        }
-    };
-
-    loader::wrapper::load_preference_store(preference_path, default_data_dir_path)
+    loader::wrapper::load_preference_store(preference_path, &default_data_dir_path)
+        .map(|mut pref| {
+            pref.set_data_dir(default_data_dir_path.clone());
+            pref
+        })
         .map_err(|err| format!("Failed to load preference.json: {}", err.to_string()))
 }
 

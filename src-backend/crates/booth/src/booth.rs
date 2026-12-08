@@ -33,14 +33,30 @@ impl BoothFetcher {
         }
 
         let body = response.text().await?;
-        self.parse_response_and_process(&body)
+        let response: BoothJsonSchema = serde_json::from_str(&body)?;
+        let html = match self
+            .reqwest_client
+            .get(format!("https://booth.pm/ja/items/{id}"))
+            .send()
+            .await
+        {
+            Ok(page) if page.status().is_success() => page.text().await.ok(),
+            _ => None,
+        };
+        self.parse_response_and_process(response, html.as_deref())
     }
 
     fn parse_response_and_process(
         &mut self,
-        body: &str,
+        response: BoothJsonSchema,
+        html: Option<&str>,
     ) -> Result<BoothAssetInfo, BoothInfoFetchError> {
-        let response: BoothJsonSchema = serde_json::from_str(body)?;
+        let suggested_supported_avatars = crate::avatars::extract(
+            html,
+            response.description.as_deref().unwrap_or_default(),
+            response.tags.iter().map(|tag| tag.name.as_str()),
+            response.variations.iter().filter_map(|v| v.name.as_deref()),
+        );
 
         let id = response.id;
         let image_urls: Vec<String> = response.images.into_iter().map(|i| i.original).collect();
@@ -52,6 +68,7 @@ impl BoothFetcher {
             id,
             name: response.name,
             creator: response.shop.name,
+            suggested_supported_avatars,
             image_urls,
             published_at,
             estimated_asset_type,
@@ -94,7 +111,9 @@ mod tests {
         let mut fetcher = BoothFetcher::new("0.0.0+cargo-test");
         let body = include_str!("../test/6641548.json");
 
-        let result = fetcher.parse_response_and_process(body).unwrap();
+        let result = fetcher
+            .parse_response_and_process(serde_json::from_str(body).unwrap(), None)
+            .unwrap();
 
         assert_eq!(result.id, 6641548);
         assert_eq!(result.name, "KonoAsset - VRChat向けアセット管理ツール");

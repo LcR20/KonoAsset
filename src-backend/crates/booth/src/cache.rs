@@ -40,6 +40,7 @@ mod tests {
     fn get_example_asset_info() -> BoothAssetInfo {
         BoothAssetInfo {
             id: 12345,
+            suggested_supported_avatars: vec![],
             name: "Test Asset".to_string(),
             creator: "Test Creator".to_string(),
             estimated_asset_type: Some(AssetType::Avatar),

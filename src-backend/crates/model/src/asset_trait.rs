@@ -6,6 +6,7 @@ pub trait AssetTrait {
     fn filename() -> String;
     fn asset_type() -> AssetType;
 
+    fn normalize_for_write(&mut self) {}
     fn get_id(&self) -> Uuid;
     fn set_id(&mut self, id: Uuid);
     fn get_description(&self) -> &AssetDescription;
@@ -39,6 +40,15 @@ impl AssetTrait for Avatar {
 }
 
 impl AssetTrait for AvatarWearable {
+    fn normalize_for_write(&mut self) {
+        self.supported_avatars = self
+            .supported_avatars
+            .iter()
+            .map(|name| crate::avatar_label(name))
+            .filter(|name| !name.is_empty())
+            .collect();
+    }
+
     fn filename() -> String {
         "avatarWearables.json".into()
     }

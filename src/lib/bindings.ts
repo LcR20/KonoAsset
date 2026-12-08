@@ -169,6 +169,7 @@ export type BoothAssetInfo = {
 	id: number,
 	name: string,
 	creator: string,
+	suggestedSupportedAvatars: string[],
 	imageUrls: string[],
 	publishedAt: number,
 	estimatedAssetType: AssetType | null,

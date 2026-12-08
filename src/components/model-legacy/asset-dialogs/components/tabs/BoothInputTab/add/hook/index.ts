@@ -1,5 +1,11 @@
 import { convertToBoothURL, extractBoothItemId } from '@/lib/utils'
-import { useState, useContext, ChangeEvent } from 'react'
+import {
+  useRef,
+  useLayoutEffect,
+  useState,
+  useContext,
+  ChangeEvent,
+} from 'react'
 import { AddAssetDialogContext } from '../../../../../AddAssetDialog'
 import { sep } from '@tauri-apps/api/path'
 import { AssetFormType } from '@/lib/form'
@@ -37,6 +43,14 @@ export const useBoothInputTabForAddDialog = ({
   const [boothUrlInput, setBoothUrlInput] = useState(formBoothUrl)
   const [fetching, setFetching] = useState(false)
 
+  const generation = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      generation.current++
+    },
+    [],
+  )
+
   const { t } = useLocalization()
   const { toast } = useToast()
 
@@ -62,14 +76,18 @@ export const useBoothInputTabForAddDialog = ({
     }
 
     try {
+      const request = ++generation.current
+      const isCurrent = () => request === generation.current
       setFetching(true)
 
       const result = await getAndSetAssetInfoFromBoothToForm({
         boothItemId: boothItemId,
         form: form,
         setImageUrls,
+        isCurrent,
       })
 
+      if (!isCurrent()) return
       if (result.status === 'ok') {
         const data = result.data
 
@@ -91,6 +109,7 @@ export const useBoothInputTabForAddDialog = ({
   }
 
   const onUrlInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    generation.current++
     const url = e.target.value
     setBoothUrlInput(url)
 

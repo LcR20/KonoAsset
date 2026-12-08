@@ -53,14 +53,17 @@ export const EditAssetDialog = ({ id, dialogOpen, setDialogOpen }: Props) => {
         <Skeleton className="mt-4 w-20 h-8 rounded-sm" />
       </TabsContent>
       <TabsContent value="booth-input">
-        <BoothInputTabForEditDialog
-          form={form}
-          closeDialog={() => setDialogOpen(false)}
-          goToNextTab={() => setTab('asset-type-selector')}
-          setImageUrls={setImageUrls}
-          tabIndex={1}
-          totalTabs={4}
-        />
+        {dialogOpen && (
+          <BoothInputTabForEditDialog
+            key={id}
+            form={form}
+            closeDialog={() => setDialogOpen(false)}
+            goToNextTab={() => setTab('asset-type-selector')}
+            setImageUrls={setImageUrls}
+            tabIndex={1}
+            totalTabs={4}
+          />
+        )}
       </TabsContent>
       <TabsContent value="asset-type-selector">
         <AssetTypeSelectorTab

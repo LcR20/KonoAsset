@@ -1,3 +1,4 @@
+mod avatars;
 mod booth;
 mod cache;
 mod client;
